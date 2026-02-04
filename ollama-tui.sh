@@ -164,10 +164,22 @@ check_docker() {
 
     print_step "Checking Docker daemon..."
     if ! docker info &> /dev/null; then
-        print_error "Docker daemon is not running"
-        echo ""
-        echo "  Please start Docker Desktop and try again."
-        exit 1
+        print_step "Docker daemon is not running, starting Docker Desktop..."
+        open -a Docker
+
+        # Wait for Docker daemon to be ready (max 60 seconds)
+        local max_wait=60
+        local count=0
+        while ! docker info &> /dev/null; do
+            if [ $count -ge $max_wait ]; then
+                print_error "Docker daemon failed to start within ${max_wait}s"
+                echo ""
+                echo "  Please start Docker Desktop manually and try again."
+                exit 1
+            fi
+            sleep 2
+            ((count+=2))
+        done
     fi
     print_success "Docker daemon is running"
 }
